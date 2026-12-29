@@ -1,0 +1,34 @@
+# Installs each package of this bucket as a user does, and runs it.
+name: test
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        system: [windows-latest, windows-11-arm]
+    runs-on: ${{ matrix.system }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: install it, and run it
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Invoke-RestMethod get.scoop.sh -OutFile "$env:RUNNER_TEMP\install.ps1"
+          & "$env:RUNNER_TEMP\install.ps1" -RunAsAdmin
+          $env:PATH = "$HOME\scoop\shims;$env:PATH"
+          scoop bucket add quantumsequrity "$env:GITHUB_WORKSPACE"
+          scoop install quantumsequrity/qnsqy-cbom
+          $said = qnsqy-cbom --version
+          $wanted = (Get-Content bucket/qnsqy-cbom.json -Raw | ConvertFrom-Json).version
+          if ($said -ne "qnsqy-cbom $wanted") { throw "it says $said" }
+          qnsqy-cbom scan . --quiet --output found.json
+          if ($LASTEXITCODE -ne 0) { throw "the scan ended with $LASTEXITCODE" }
