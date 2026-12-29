@@ -25,8 +25,8 @@ jobs:
           Invoke-RestMethod get.scoop.sh -OutFile "$env:RUNNER_TEMP\install.ps1"
           & "$env:RUNNER_TEMP\install.ps1" -RunAsAdmin
           $env:PATH = "$HOME\scoop\shims;$env:PATH"
-          scoop bucket add quantumsequrity "$env:GITHUB_WORKSPACE"
-          scoop install quantumsequrity/qnsqy-cbom
+          scoop bucket add quantumsequrity https://github.com/quantumsequrity/scoop-bucket
+          scoop install qnsqy-cbom
           $said = qnsqy-cbom --version
           $wanted = (Get-Content bucket/qnsqy-cbom.json -Raw | ConvertFrom-Json).version
           if ($said -ne "qnsqy-cbom $wanted") { throw "it says $said" }
